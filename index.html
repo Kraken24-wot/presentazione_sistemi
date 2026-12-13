@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Progetto Rete LAN — Il Corriere Locale | 5ª ITIS Informatica</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Live 3D WebGL Hardware Stage -->
+  <div id="stage3d" aria-hidden="true"></div>
+  <div id="labels3d" class="labels-3d" aria-hidden="true"></div>
+
+  <!-- Top NOC Status Bar -->
+  <header class="noc-topbar">
+    <div class="noc-brand">
+      <span class="noc-led" aria-hidden="true"></span>
+      <span>NOC // CORRIERELOCALE.IT</span>
+    </div>
+    <div class="noc-telemetry">
+      <span class="chip">TOPOLOGIA: <b>802.1Q ROAS</b></span>
+      <span class="chip">CORE: <b>ISR 4331 + 4× 2960-24TT</b></span>
+      <span class="chip"><b id="activeSlideChip">SLIDE 01/09</b></span>
+    </div>
+  </header>
+
+  <!-- 3D Inspect Floating HUD -->
+  <div class="inspect-hud" aria-label="Controlli ispezione 3D">
+    <span class="inspect-title">3D RACK INSPECT · Trascina per ruotare · Scroll per zoom</span>
+    <button type="button" class="inspect-pill" id="explode3dBtn">Vista Esplosa</button>
+    <button type="button" class="inspect-pill active" data-inspect-phase="oggi">Oggi (PT)</button>
+    <button type="button" class="inspect-pill" data-inspect-phase="marzo">Marzo (DMZ)</button>
+    <button type="button" class="inspect-pill" data-inspect-phase="pasqua">Pasqua (Wi-Fi 6)</button>
+    <button type="button" class="inspect-pill" id="exitInspectBtn">Esci [Esc]</button>
+  </div>
+
+  <!-- Presentation Deck -->
+  <main class="deck" aria-live="polite">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide cover active">
+      <div class="cover-kicker">Sistemi e Reti · Classe 5ª ITIS Informatica</div>
+      <h1>Progetto dell'Infrastruttura di Rete LAN<br><span>"Il Corriere Locale"</span></h1>
+      <p class="subtitle">
+        Ammodernamento della rete aziendale di un giornale locale con architettura a VLAN,
+        servizi di rete integrati, collegamento a Internet e predisposizione per DMZ e rete Wireless.
+      </p>
+      <div class="cover-pills">
+        <div class="cover-pill">
+          <strong>1. Architettura &amp; Hardware</strong>
+          <span>Topologia gerarchica a 2 livelli, 4 switch Cisco 2960, router ISR 4331 e cablaggio Cat.6.</span>
+        </div>
+        <div class="cover-pill">
+          <strong>2. Servizi Implementati</strong>
+          <span>DHCP multi-VLAN, DNS, Web Server (sintesi + abbonati), Email SMTP/POP3 e FTP.</span>
+        </div>
+        <div class="cover-pill">
+          <strong>3. Sicurezza &amp; Roadmap</strong>
+          <span>DMZ, Firewall stateful, ACL e Wi-Fi progettati su carta per le fasi di Marzo e Pasqua.</span>
+        </div>
+      </div>
+      <div class="cover-meta">
+        <span>Traccia estratta da tema d'Esame di Stato — Informatica e Telecomunicazioni</span>
+        <span>Simulazione allegata: <code>progetto_rete_giornale.pkt</code> (Packet Tracer 8.2.2)</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: REQUISITI E IPOTESI -->
+    <section class="slide">
+      <header class="slide-header">
+        <div>
+          <div class="tag">01 · Analisi della Traccia</div>
+          <h2>Requisiti del Giornale e Ipotesi Aggiuntive</h2>
+        </div>
+        <span class="slide-num-badge">Slide 2 / 9</span>
+      </header>
+      <div class="slide-body">
+        <div class="kpis">
+          <div class="kpi" style="border-left-color: var(--v20);">
+            <div class="val">30 PC</div>
+            <div class="lbl">15 uffici giornalisti (2 PC ciascuno)</div>
+          </div>
+          <div class="kpi" style="border-left-color: var(--v10);">
+            <div class="val">1 PC + 1 Stp</div>
+            <div class="lbl">Ufficio del Direttore</div>
+          </div>
+          <div class="kpi" style="border-left-color: var(--v30);">
+            <div class="val">2 PC + 1 Stp</div>
+            <div class="lbl">Ufficio Redattori (stampa prof.)</div>
+          </div>
+          <div class="kpi" style="border-left-color: var(--v40);">
+            <div class="val">2 Server</div>
+            <div class="lbl">Locale protetto: Web/DB + Servizi</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Ipotesi Progettuali Formulate</h3>
+            <ul>
+              <li><strong>Dominio aziendale:</strong> <code>corrierelocale.it</code> con sito pubblico (sintesi articoli senza login) e area riservata abbonati (articoli completi).</li>
+              <li><strong>Edificio su 1–2 piani adiacenti:</strong> tutte le tratte verso la sala server rientrano nei <strong>90 metri</strong> massimi del cablaggio UTP Cat.6.</li>
+              <li><strong>Separazione in Sala Server:</strong> <code>Server-WebDB</code> dedicato a sito web e banca dati; <code>Server-Servizi</code> dedicato a DNS, Email e FTP.</li>
+              <li><strong>Test da Internet:</strong> aggiunto un <code>Router-ISP</code> e un client esterno <code>PC-Abbonato-Ext</code> per verificare l'accesso al sito da fuori.</li>
+            </ul>
+          </div>
+          <div class="card amber">
+            <h3>Semplificazioni nel File Packet Tracer (N.B. Consegna)</h3>
+            <ul>
+              <li><strong>NO DMZ in Packet Tracer:</strong> come indicato, la DMZ e il Firewall perimetrale sono progettati su carta e verranno implementati a <strong>Febbraio/Marzo</strong>. Oggi i server sono già isolati nella <code>VLAN 40</code>.</li>
+              <li><strong>NO Wireless in Packet Tracer:</strong> smartphone e laptop di giornalisti/collaboratori sono previsti su carta in <code>VLAN 50</code>, ma saranno aggiunti durante le <strong>vacanze pasquali</strong>.</li>
+              <li><strong>Predisposizione immediata:</strong> le subnet <code>192.168.50.0/24</code> (Wi-Fi) e <code>192.168.60.0/28</code> (DMZ) sono già pianificate senza dover rifare la rete.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: PROGETTO GRAFICO (PAN & ZOOM) -->
+    <section class="slide wide">
+      <header class="slide-header">
+        <div>
+          <div class="tag">02 · Topologia Completa</div>
+          <h2>Progetto Grafico dell'Infrastruttura di Rete</h2>
+        </div>
+        <span class="slide-num-badge">Slide 3 / 9</span>
+      </header>
+      <div class="slide-body">
+        <div class="diagram-toolbar">
+          <p class="diagram-caption">
+            Trascina per spostare · Rotellina per zoom · Linee continue = Packet Tracer · Riquadri ambra = estensioni su carta (Marzo / Pasqua).
+          </p>
+          <div class="diagram-controls">
+            <button type="button" class="mini-btn" id="zoomOutBtn" aria-label="Riduci zoom">−</button>
+            <span class="mini-btn" id="zoomPct" aria-live="off">100%</span>
+            <button type="button" class="mini-btn" id="zoomInBtn" aria-label="Aumenta zoom">+</button>
+            <button type="button" class="mini-btn" id="zoomResetBtn">Reset</button>
+            <button type="button" class="mini-btn active" id="openSchemaModalBtn">Schermo intero ⤢</button>
+          </div>
+        </div>
+        <div class="panzoom-stage" id="diagramStage">
+          <img
+            src="./schema_rete_completo.png"
+            alt="Schema grafico completo della rete LAN Il Corriere Locale"
+            id="diagramImg"
+            draggable="false"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: ARCHITETTURA E SCELTE HARDWARE -->
+    <section class="slide">
+      <header class="slide-header">
+        <div>
+          <div class="tag">03 · Architettura e Risorse · Clicca una card per estrarre l'apparato in 3D</div>
+          <h2>Giustificazione delle Scelte Hardware e Software</h2>
+        </div>
+        <span class="slide-num-badge">Slide 4 / 9</span>
+      </header>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card hw-card is-selected" data-hw="router" tabindex="0" role="button">
+            <h3><span>Router Cisco ISR 4331</span><span class="hw-pill">Focus 3D</span></h3>
+            <ul>
+              <li>3 porte <strong>GigabitEthernet</strong> native (niente colli di bottiglia tra LAN e WAN).</li>
+              <li>Gestisce <strong>Router-on-a-Stick</strong> (sottointerfacce 802.1Q <code>.10/.20/.30/.40</code>) su un solo link trunk verso lo switch core.</li>
+              <li>Eroga il servizio <strong>DHCP</strong> multi-VLAN e il routing verso l'ISP.</li>
+            </ul>
+          </div>
+          <div class="card hw-card" data-hw="switches" tabindex="0" role="button">
+            <h3><span>4 Switch Catalyst 2960-24TT</span><span class="hw-pill">Focus 3D</span></h3>
+            <ul>
+              <li>1 switch da 24 porte <strong>non basta</strong> per 30 PC dei giornalisti!</li>
+              <li><strong>SW-Giornalisti1</strong> (16 PC, uffici 1–8) + <strong>SW-Giornalisti2</strong> (14 PC, uffici 9–15): restano <strong>8–10 porte libere</strong> per scalabilità (&gt;30%).</li>
+              <li><strong>SW-Dir-Red</strong> isola uffici amministrativi; <strong>SW-Core</strong> concentra trunk e server.</li>
+            </ul>
+          </div>
+          <div class="card hw-card" data-hw="servers" tabindex="0" role="button">
+            <h3><span>Cablaggio, Server &amp; Software</span><span class="hw-pill">Focus 3D</span></h3>
+            <ul>
+              <li><strong>Cavo UTP Cat.6</strong> fino a 1 Gbps (max 100 m), armadio rack 19" + <strong>UPS</strong> in sala server.</li>
+              <li>Server con <strong>Linux Server LTS</strong>, <strong>RAID 1/5</strong>, Apache/Nginx (HTTPS) + PostgreSQL/MySQL per la banca dati.</li>
+              <li><code>spanning-tree portfast</code> sulle porte access per connessione immediata dei PC.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card highlight">
+          <h3>Perché segmentare la rete in VLAN invece di una LAN piatta?</h3>
+          <p>
+            Separare Direzione, Giornalisti, Redattori e Sala Server in <strong>VLAN distinte (IEEE 802.1Q)</strong> riduce i
+            <strong>domini di broadcast</strong> (il traffico ARP/DHCP dei 30 PC non disturba i server), migliora l'ordine
+            amministrativo e permette a Marzo di applicare <strong>ACL e regole Firewall</strong> tra i reparti senza ricablare nulla.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: PIANO IP & VLAN (INTERACTIVE MATRIX) -->
+    <section class="slide medium">
+      <header class="slide-header">
+        <div>
+          <div class="tag">04 · Indirizzamento IP · Selettore VLAN Interattivo</div>
+          <h2>Piano VLAN, Sottoreti e Gestione IP</h2>
+        </div>
+        <span class="slide-num-badge">Slide 5 / 9</span>
+      </header>
+      <div class="slide-body">
+        <div class="vlan-toolbar">
+          <span class="vlan-status" id="vlanStatus">Clicca una riga VLAN per evidenziare porte e pacchetti in 3D</span>
+          <button type="button" class="mini-btn" id="resetVlanBtn">Mostra tutte le VLAN</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>VLAN</th>
+                <th>Reparto / Zona</th>
+                <th>Rete / Mask</th>
+                <th>Gateway</th>
+                <th>Dispositivi &amp; Modalità IP</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="vlan-row" data-vlan="v10" style="--row-color: var(--v10);">
+                <td><span class="badge b-v10">VLAN 10</span></td>
+                <td><strong>Direzione</strong></td>
+                <td><code>192.168.10.0/24</code></td>
+                <td><code>.10.1</code></td>
+                <td><code>PC-Direttore (.10)</code>, <code>Stampante-Dir (.20)</code> — <strong>Statico</strong></td>
+                <td>Attiva in PT</td>
+              </tr>
+              <tr class="vlan-row" data-vlan="v20" style="--row-color: var(--v20);">
+                <td><span class="badge b-v20">VLAN 20</span></td>
+                <td><strong>Giornalisti</strong></td>
+                <td><code>192.168.20.0/24</code></td>
+                <td><code>.20.1</code></td>
+                <td>30 PC (<code>PC-G01..PC-G30</code>) — <strong>DHCP Dinamico (.11–.254)</strong></td>
+                <td>Attiva in PT</td>
+              </tr>
+              <tr class="vlan-row" data-vlan="v30" style="--row-color: var(--v30);">
+                <td><span class="badge b-v30">VLAN 30</span></td>
+                <td><strong>Redattori</strong></td>
+                <td><code>192.168.30.0/24</code></td>
+                <td><code>.30.1</code></td>
+                <td><code>PC-Red1 (.10)</code>, <code>PC-Red2 (.11)</code>, <code>Stampante-Red (.20)</code> — <strong>Statico</strong></td>
+                <td>Attiva in PT</td>
+              </tr>
+              <tr class="vlan-row" data-vlan="v40" style="--row-color: var(--v40);">
+                <td><span class="badge b-v40">VLAN 40</span></td>
+                <td><strong>Sala Server</strong></td>
+                <td><code>192.168.40.0/24</code></td>
+                <td><code>.40.1</code></td>
+                <td><code>Server-WebDB (.10)</code>, <code>Server-Servizi (.11)</code> — <strong>Statico</strong></td>
+                <td>Attiva in PT</td>
+              </tr>
+              <tr class="vlan-row" data-vlan="wan" style="--row-color: var(--wan);">
+                <td><span class="badge b-wan">WAN</span></td>
+                <td><strong>Link ISP / Ext</strong></td>
+                <td><code>203.0.113.0/30</code></td>
+                <td><code>.113.2</code></td>
+                <td>Punto-punto Router ↔ ISP + <code>PC-Abbonato-Ext (198.51.100.10)</code></td>
+                <td>Attiva in PT</td>
+              </tr>
+              <tr class="vlan-row" data-vlan="v50" style="--row-color: var(--future);">
+                <td><span class="badge b-fut">VLAN 50</span></td>
+                <td><strong>Wireless / Mobili</strong></td>
+                <td><code>192.168.50.0/24</code></td>
+                <td><code>.50.1</code></td>
+                <td>Access Point Wi-Fi 6 + Smartphone/Laptop collaboratori (DHCP)</td>
+                <td>Pasqua (su carta)</td>
+              </tr>
+              <tr class="vlan-row" data-vlan="v60" style="--row-color: var(--future);">
+                <td><span class="badge b-fut">VLAN 60</span></td>
+                <td><strong>DMZ Pubblica</strong></td>
+                <td><code>192.168.60.0/28</code></td>
+                <td><code>.60.1</code></td>
+                <td>Web Server pubblico spostato dietro Firewall perimetrale (14 host)</td>
+                <td>Marzo (su carta)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Perché Statico per Server/Stampanti e DHCP per i 30 Giornalisti?</h3>
+          <p>
+            Il terzo ottetto corrisponde al <strong>numero della VLAN</strong> per rendere immediata la diagnostica.
+            <strong>Server e stampanti</strong> richiedono IP statico per restare sempre raggiungibili da DNS e driver di stampa;
+            i <strong>30 PC dei giornalisti</strong> usano il <strong>DHCP</strong> per evitare errori manuali e semplificare l'aggiunta di nuove postazioni.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: COLLEGAMENTO INTERNET -->
+    <section class="slide">
+      <header class="slide-header">
+        <div>
+          <div class="tag">05 · Connettività Esterna</div>
+          <h2>Caratteristiche del Collegamento a Internet (WAN)</h2>
+        </div>
+        <span class="slide-num-badge">Slide 6 / 9</span>
+      </header>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Requisiti della Linea Aziendale Reale</h3>
+            <ul>
+              <li><strong>Fibra FTTH Business Simmetrica (es. 1 Gbps / 1 Gbps):</strong> fondamentale avere alta banda in <em>upload</em> perché il giornale ospita il sito web in sede e invia pagine/articoli verso i lettori esterni.</li>
+              <li><strong>Indirizzo IP Pubblico Statico:</strong> indispensabile per associare in modo fisso il record DNS pubblico <code>www.corrierelocale.it</code> al giornale.</li>
+              <li><strong>Continuità operativa (SLA + Backup 5G):</strong> contratto business con ripristino garantito e linea secondaria LTE/5G in failover per non bloccare mai l'uscita del settimanale.</li>
+              <li><strong>NAT / PAT + Port Forwarding:</strong> PAT in uscita per far navigare i PC privati <code>192.168.x.x</code>; Static NAT sulle porte 80/443 verso il Web Server (in DMZ da Marzo).</li>
+            </ul>
+          </div>
+          <div class="card highlight">
+            <h3>Come è Simulato in Packet Tracer</h3>
+            <ul>
+              <li><strong>Collegamento punto-punto <code>/30</code>:</strong> tra <code>Router-Giornale (203.0.113.1)</code> e <code>Router-ISP (203.0.113.2)</code> usando solo 2 indirizzi utili senza sprechi.</li>
+              <li><strong>Default Route sul Router del Giornale:</strong><br><code>ip route 0.0.0.0 0.0.0.0 203.0.113.2</code></li>
+              <li><strong>Client Esterno di Test:</strong> <code>PC-Abbonato-Ext</code> sulla rete <code>198.51.100.0/24</code> dietro <code>Router-ISP</code>.</li>
+              <li><strong>Verifica immediata:</strong> aprendo il browser su <code>PC-Abbonato-Ext</code> e digitando <code>www.corrierelocale.it</code> si raggiunge il portale del giornale!</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="trace-console">
+          <div class="trace-console-head">
+            <span>SIMULATORE PERCORSO WAN · FTTH 203.0.113.0/30</span>
+            <button type="button" class="mini-btn active" id="wanSimBtn">▶ Simula Accesso Esterno</button>
+          </div>
+          <div class="trace-lines" id="wanTrace">
+            <div class="trace-line">Premi <strong>Simula Accesso Esterno</strong> per lanciare un pacchetto 3D da <code>PC-Abbonato-Ext</code> verso <code>Server-WebDB</code>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: SERVIZI DI RETE (LIVE PROTOCOL SIMULATOR) -->
+    <section class="slide medium">
+      <header class="slide-header">
+        <div>
+          <div class="tag">06 · Punto 2 della Traccia · Clicca un servizio per simulare i pacchetti 3D</div>
+          <h2>Servizi di Rete Implementati e Funzionanti</h2>
+        </div>
+        <span class="slide-num-badge">Slide 7 / 9</span>
+      </header>
+      <div class="slide-body">
+        <div class="grid-5">
+          <button type="button" class="svc-tile" data-proto="dhcp" style="border-top-color: #38bdf8;">
+            <span class="proto">UDP 67 / 68</span>
+            <h4>DHCP</h4>
+            <p>Su <strong>Router-Giornale</strong>. 3 pool configurati con IP esclusi per gateway e host statici. Assegna IP, GW e DNS ai 30 PC giornalisti.</p>
+            <span class="run-tag">▶ Traccia 3D</span>
+          </button>
+          <button type="button" class="svc-tile" data-proto="dns" style="border-top-color: #a855f7;">
+            <span class="proto">UDP / TCP 53</span>
+            <h4>DNS</h4>
+            <p>Su <strong>Server-Servizi</strong> (<code>.40.11</code>). Record <code>A</code> per <code>www</code>, <code>db</code>, <code>mail</code>, <code>ftp</code> e <code>CNAME</code> per <code>smtp</code> e <code>pop</code>.</p>
+            <span class="run-tag">▶ Traccia 3D</span>
+          </button>
+          <button type="button" class="svc-tile" data-proto="web" style="border-top-color: #06b6d4;">
+            <span class="proto">TCP 80 / 443</span>
+            <h4>Web &amp; DB</h4>
+            <p>Su <strong>Server-WebDB</strong> (<code>.40.10</code>). Home pubblica (<code>index.html</code>) con sintesi articoli + link <code>abbonati.html</code> per articoli completi.</p>
+            <span class="run-tag">▶ Traccia 3D</span>
+          </button>
+          <button type="button" class="svc-tile" data-proto="mail" style="border-top-color: #22c55e;">
+            <span class="proto">SMTP 25 · POP3 110</span>
+            <h4>Email</h4>
+            <p>Dominio <code>corrierelocale.it</code>. 5 caselle attive (<code>direttore</code>, <code>redattore1/2</code>, <code>giornalista1/2</code>) già configurate nei client PC.</p>
+            <span class="run-tag">▶ Traccia 3D</span>
+          </button>
+          <button type="button" class="svc-tile" data-proto="ftp" style="border-top-color: #f59e0b;">
+            <span class="proto">TCP 20 / 21</span>
+            <h4>FTP</h4>
+            <p>Scambio bozze e foto in redazione. Permessi differenziati: <code>redazione</code>/<code>direttore</code> (<code>RWDNL</code>) e <code>giornalista</code> senza delete (<code>RWNL</code>).</p>
+            <span class="run-tag">▶ Traccia 3D</span>
+          </button>
+        </div>
+
+        <div class="trace-console">
+          <div class="trace-console-head">
+            <span id="svcTraceTitle">TELEMETRIA PROTOCOLLI LIVE</span>
+            <span>3D PACKET ENGINE</span>
+          </div>
+          <div class="trace-lines" id="svcTrace">
+            <div class="trace-line">Seleziona uno dei 5 servizi sopra per osservare il percorso reale dei pacchetti tra router, switch e server nella scena 3D.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Credenziali Pronte per i Test in Laboratorio</h3>
+          <p>
+            <strong>Web:</strong> <code>http://www.corrierelocale.it</code> &nbsp;·&nbsp;
+            <strong>Email:</strong> <code>direttore@corrierelocale.it</code> (<code>dir123</code>), <code>redattore1@corrierelocale.it</code> (<code>red123</code>), <code>giornalista1@corrierelocale.it</code> (<code>gio123</code>) &nbsp;·&nbsp;
+            <strong>FTP:</strong> <code>ftp.corrierelocale.it</code> — utenti <code>redazione/red123</code> e <code>giornalista/gio123</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: SICUREZZA E ROADMAP (INTERACTIVE PHASE SWITCHER) -->
+    <section class="slide">
+      <header class="slide-header">
+        <div>
+          <div class="tag">07 · Punto 3 della Traccia (Su Carta) · Evoluzione 3D Interattiva</div>
+          <h2>Tecniche di Protezione e Roadmap Marzo / Pasqua</h2>
+        </div>
+        <span class="slide-num-badge">Slide 8 / 9</span>
+      </header>
+      <div class="slide-body">
+        <div class="phase-bar" role="group" aria-label="Seleziona fase roadmap">
+          <button type="button" class="phase-btn active" data-phase="oggi">
+            <small>Fase 1 · Attuale (.pkt)</small>
+            <strong>Oggi — LAN + VLAN 40</strong>
+          </button>
+          <button type="button" class="phase-btn" data-phase="marzo">
+            <small>Fase 2 · Feb / Marzo</small>
+            <strong>+ Firewall ASA &amp; DMZ (V60)</strong>
+          </button>
+          <button type="button" class="phase-btn" data-phase="pasqua">
+            <small>Fase 3 · Pasqua</small>
+            <strong>+ Wi-Fi 6 AP &amp; VLAN 50</strong>
+          </button>
+        </div>
+
+        <div class="grid-3">
+          <div class="card amber roadmap-card" data-phase-card="marzo">
+            <h3>DMZ &amp; Firewall (Feb/Mar)</h3>
+            <ul>
+              <li><strong>Architettura a 3 zone:</strong> WAN, DMZ (<code>192.168.60.0/28</code>) e LAN interna.</li>
+              <li>Il <strong>Web Server</strong> viene spostato in DMZ; la <strong>Banca Dati</strong> resta protetta nella VLAN 40 interna.</li>
+              <li><strong>Policy Default Deny:</strong> da Internet entra solo HTTPS (443) verso la DMZ; dalla DMZ verso VLAN 40 passa solo la porta SQL del DBMS.</li>
+            </ul>
+          </div>
+          <div class="card roadmap-card is-emphasized" data-phase-card="base">
+            <h3>Protezione Web, DB e LAN</h3>
+            <ul>
+              <li><strong>HTTPS (TLS 1.3):</strong> cifra le credenziali dell'area abbonati e impedisce lo sniffing.</li>
+              <li><strong>Password sicure:</strong> salvate nel DB con hash + salt (<code>bcrypt</code>/<code>Argon2</code>) + prepared statements anti-SQL Injection.</li>
+              <li><strong>Port Security + SSH:</strong> disattivazione porte switch inutilizzate e gestione apparati solo via SSH.</li>
+            </ul>
+          </div>
+          <div class="card amber roadmap-card" data-phase-card="pasqua">
+            <h3>Wi-Fi (Pasqua) &amp; Backup</h3>
+            <ul>
+              <li><strong>VLAN 50 separata:</strong> SSID aziendale con <strong>WPA3/WPA2-Enterprise</strong> e SSID <em>Guest</em> isolato per collaboratori occasionali.</li>
+              <li><strong>SFTP/FTPS:</strong> in produzione sostituisce FTP in chiaro.</li>
+              <li><strong>Backup 3-2-1 + UPS:</strong> 3 copie della banca dati su 2 supporti, di cui 1 cifrata off-site contro guasti e Ransomware.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: VERIFICA & CONCLUSIONI (CHECKLIST + CISCO IOS CLI) -->
+    <section class="slide">
+      <header class="slide-header">
+        <div>
+          <div class="tag">08 · Demo Packet Tracer &amp; Conclusioni</div>
+          <h2>Checklist di Verifica su <code>progetto_rete_giornale.pkt</code></h2>
+        </div>
+        <span class="slide-num-badge" id="checkProgressBadge">0 / 4 verificati</span>
+      </header>
+      <div class="slide-body">
+        <div class="check-list">
+          <button type="button" class="check-item" data-step="1" data-verify-proto="dhcp">
+            <div class="check-num">1</div>
+            <div>
+              <strong>Verifica DHCP &amp; VLAN 20</strong>
+              <span>Aprire uno dei 30 PC giornalisti (es. <code>PC-G01</code>) → <em>IP Configuration</em>: riceve automaticamente IP <code>192.168.20.x</code>, GW <code>.20.1</code> e DNS <code>.40.11</code>.</span>
+            </div>
+          </button>
+          <button type="button" class="check-item" data-step="2" data-verify-proto="web">
+            <div class="check-num">2</div>
+            <div>
+              <strong>Verifica DNS + Sito Web (Interno &amp; Esterno)</strong>
+              <span>Da <code>PC-Direttore</code> e da <code>PC-Abbonato-Ext</code> aprire il Browser su <code>www.corrierelocale.it</code>: carica sintesi pubblica + link <code>abbonati.html</code>.</span>
+            </div>
+          </button>
+          <button type="button" class="check-item" data-step="3" data-verify-proto="mail">
+            <div class="check-num">3</div>
+            <div>
+              <strong>Verifica Email Aziendale (SMTP / POP3)</strong>
+              <span>Inviare una mail da <code>PC-Direttore</code> a <code>redattore1@corrierelocale.it</code> e cliccare <em>Receive</em> su <code>PC-Red1</code>.</span>
+            </div>
+          </button>
+          <button type="button" class="check-item" data-step="4" data-verify-proto="ftp">
+            <div class="check-num">4</div>
+            <div>
+              <strong>Verifica FTP Redazione</strong>
+              <span>Da <code>PC-Red1</code> eseguire <code>ftp ftp.corrierelocale.it</code> con <code>redazione / red123</code> (controllo file con <code>dir</code>).</span>
+            </div>
+          </button>
+        </div>
+
+        <details class="cli-panel">
+          <summary>
+            <span>&gt;_ Terminale Cisco IOS — Comandi rapidi di verifica in laboratorio</span>
+            <span>Espandi / Chiudi ▾</span>
+          </summary>
+          <div class="cli-tabs">
+            <button type="button" class="mini-btn cli-tab active" data-cli="router">Router-Giornale (ROAS/DHCP)</button>
+            <button type="button" class="mini-btn cli-tab" data-cli="switch">Switch 2960 (VLAN/Trunk)</button>
+            <button type="button" class="mini-btn cli-tab" data-cli="tests">Prompt PC (Ping/DNS/FTP)</button>
+          </div>
+          <div class="cli-code-box">
+            <button type="button" class="mini-btn cli-copy-btn" id="cliCopyBtn">Copia</button>
+            <pre id="cliCode">! Router-Giornale (Cisco ISR 4331) — Verifica ROAS, DHCP &amp; WAN
+Router-Giornale# show ip interface brief
+! G0/0/0.10 (192.168.10.1) | .20 (.20.1) | .30 (.30.1) | .40 (.40.1)
+! G0/0/1    (203.0.113.1/30 -&gt; Router-ISP 203.0.113.2)
+
+Router-Giornale# show ip dhcp binding
+Router-Giornale# show ip route static
+! S* 0.0.0.0/0 [1/0] via 203.0.113.2</pre>
+          </div>
+        </details>
+
+        <div class="card highlight" style="text-align: center; padding: 14px 18px;">
+          <h3 style="justify-content: center; font-size: 17px; color: #7dd3fc;">Grazie per l'attenzione!</h3>
+          <p style="margin-top: 3px;">
+            Progetto completo di relazione tecnica (<code>PROGETTO_RETE_GIORNALE.md</code>), schema grafico (<code>schema_rete_completo.png</code>) e simulazione Cisco Packet Tracer (<code>progetto_rete_giornale.pkt</code>).
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Native Modal <dialog> for Fullscreen Pan/Zoom Schema -->
+  <dialog class="lightbox-dialog" id="schemaDialog" closedby="any" aria-labelledby="schemaDialogTitle">
+    <div class="dialog-head">
+      <h1 id="schemaDialogTitle">Schema Completo dell'Infrastruttura — Il Corriere Locale</h1>
+      <div class="diagram-controls">
+        <button type="button" class="mini-btn" id="modalZoomOut" aria-label="Riduci zoom">−</button>
+        <span class="mini-btn" id="modalZoomPct">100%</span>
+        <button type="button" class="mini-btn" id="modalZoomIn" aria-label="Aumenta zoom">+</button>
+        <button type="button" class="mini-btn" id="modalZoomReset">Reset</button>
+        <form method="dialog" style="display:inline;">
+          <button type="submit" class="mini-btn active" autofocus>Chiudi [Esc]</button>
+        </form>
+      </div>
+    </div>
+    <div class="panzoom-stage dialog-stage" id="modalDiagramStage">
+      <img src="./schema_rete_completo.png" alt="Schema completo ingrandito" id="modalDiagramImg" draggable="false" />
+    </div>
+  </dialog>
+
+  <!-- Bottom Progress & Controls HUD -->
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <nav class="controls" aria-label="Controlli presentazione">
+    <div class="nav-group">
+      <button class="nav-btn" id="prevBtn" type="button">← Indietro</button>
+      <span class="counter" id="counter">1 / 9</span>
+      <button class="nav-btn" id="nextBtn" type="button">Avanti →</button>
+      <div class="slide-dots" id="slideDots" aria-label="Selezione rapida slide"></div>
+    </div>
+    <span class="hint">← → / Spazio · 3 = 3D Inspect · F = Schermo intero</span>
+    <div class="nav-group">
+      <button class="nav-btn" id="inspectBtn" type="button">3D Inspect</button>
+      <button class="nav-btn" id="motionBtn" type="button">Pausa 3D</button>
+      <button class="nav-btn" id="fsBtn" type="button">Schermo intero</button>
+      <button class="nav-btn" id="printBtn" type="button">Stampa / PDF</button>
+    </div>
+  </nav>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
