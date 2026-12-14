@@ -28,19 +28,6 @@
   <div id="stage3d" aria-hidden="true"></div>
   <div id="labels3d" class="labels-3d" aria-hidden="true"></div>
 
-  <!-- Top NOC Status Bar -->
-  <header class="noc-topbar">
-    <div class="noc-brand">
-      <span class="noc-led" aria-hidden="true"></span>
-      <span>NOC // CORRIERELOCALE.IT</span>
-    </div>
-    <div class="noc-telemetry">
-      <span class="chip">TOPOLOGIA: <b>802.1Q ROAS</b></span>
-      <span class="chip">CORE: <b>ISR 4331 + 4× 2960-24TT</b></span>
-      <span class="chip"><b id="activeSlideChip">SLIDE 01/09</b></span>
-    </div>
-  </header>
-
   <!-- 3D Inspect Floating HUD -->
   <div class="inspect-hud" aria-label="Controlli ispezione 3D">
     <span class="inspect-title">3D RACK INSPECT · Trascina per ruotare · Scroll per zoom</span>
@@ -89,7 +76,7 @@
           <div class="tag">01 · Analisi della Traccia</div>
           <h2>Requisiti del Giornale e Ipotesi Aggiuntive</h2>
         </div>
-        <span class="slide-num-badge">Slide 2 / 9</span>
+        <span class="slide-num-badge">Slide 2 / 8</span>
       </header>
       <div class="slide-body">
         <div class="kpis">
@@ -140,7 +127,7 @@
           <div class="tag">02 · Topologia Completa</div>
           <h2>Progetto Grafico dell'Infrastruttura di Rete</h2>
         </div>
-        <span class="slide-num-badge">Slide 3 / 9</span>
+        <span class="slide-num-badge">Slide 3 / 8</span>
       </header>
       <div class="slide-body">
         <div class="diagram-toolbar">
@@ -173,7 +160,7 @@
           <div class="tag">03 · Architettura e Risorse · Clicca una card per estrarre l'apparato in 3D</div>
           <h2>Giustificazione delle Scelte Hardware e Software</h2>
         </div>
-        <span class="slide-num-badge">Slide 4 / 9</span>
+        <span class="slide-num-badge">Slide 4 / 8</span>
       </header>
       <div class="slide-body">
         <div class="grid-3">
@@ -220,7 +207,7 @@
           <div class="tag">04 · Indirizzamento IP · Selettore VLAN Interattivo</div>
           <h2>Piano VLAN, Sottoreti e Gestione IP</h2>
         </div>
-        <span class="slide-num-badge">Slide 5 / 9</span>
+        <span class="slide-num-badge">Slide 5 / 8</span>
       </header>
       <div class="slide-body">
         <div class="vlan-toolbar">
@@ -312,57 +299,14 @@
       </div>
     </section>
 
-    <!-- SLIDE 6: COLLEGAMENTO INTERNET -->
-    <section class="slide">
-      <header class="slide-header">
-        <div>
-          <div class="tag">05 · Connettività Esterna</div>
-          <h2>Caratteristiche del Collegamento a Internet (WAN)</h2>
-        </div>
-        <span class="slide-num-badge">Slide 6 / 9</span>
-      </header>
-      <div class="slide-body">
-        <div class="grid-2">
-          <div class="card">
-            <h3>Requisiti della Linea Aziendale Reale</h3>
-            <ul>
-              <li><strong>Fibra FTTH Business Simmetrica (es. 1 Gbps / 1 Gbps):</strong> fondamentale avere alta banda in <em>upload</em> perché il giornale ospita il sito web in sede e invia pagine/articoli verso i lettori esterni.</li>
-              <li><strong>Indirizzo IP Pubblico Statico:</strong> indispensabile per associare in modo fisso il record DNS pubblico <code>www.corrierelocale.it</code> al giornale.</li>
-              <li><strong>Continuità operativa (SLA + Backup 5G):</strong> contratto business con ripristino garantito e linea secondaria LTE/5G in failover per non bloccare mai l'uscita del settimanale.</li>
-              <li><strong>NAT / PAT + Port Forwarding:</strong> PAT in uscita per far navigare i PC privati <code>192.168.x.x</code>; Static NAT sulle porte 80/443 verso il Web Server (in DMZ da Marzo).</li>
-            </ul>
-          </div>
-          <div class="card highlight">
-            <h3>Come è Simulato in Packet Tracer</h3>
-            <ul>
-              <li><strong>Collegamento punto-punto <code>/30</code>:</strong> tra <code>Router-Giornale (203.0.113.1)</code> e <code>Router-ISP (203.0.113.2)</code> usando solo 2 indirizzi utili senza sprechi.</li>
-              <li><strong>Default Route sul Router del Giornale:</strong><br><code>ip route 0.0.0.0 0.0.0.0 203.0.113.2</code></li>
-              <li><strong>Client Esterno di Test:</strong> <code>PC-Abbonato-Ext</code> sulla rete <code>198.51.100.0/24</code> dietro <code>Router-ISP</code>.</li>
-              <li><strong>Verifica immediata:</strong> aprendo il browser su <code>PC-Abbonato-Ext</code> e digitando <code>www.corrierelocale.it</code> si raggiunge il portale del giornale!</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="trace-console">
-          <div class="trace-console-head">
-            <span>SIMULATORE PERCORSO WAN · FTTH 203.0.113.0/30</span>
-            <button type="button" class="mini-btn active" id="wanSimBtn">▶ Simula Accesso Esterno</button>
-          </div>
-          <div class="trace-lines" id="wanTrace">
-            <div class="trace-line">Premi <strong>Simula Accesso Esterno</strong> per lanciare un pacchetto 3D da <code>PC-Abbonato-Ext</code> verso <code>Server-WebDB</code>.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SLIDE 7: SERVIZI DI RETE (LIVE PROTOCOL SIMULATOR) -->
+    <!-- SLIDE 6: SERVIZI DI RETE (LIVE PROTOCOL SIMULATOR) -->
     <section class="slide medium">
       <header class="slide-header">
         <div>
-          <div class="tag">06 · Punto 2 della Traccia · Clicca un servizio per simulare i pacchetti 3D</div>
+          <div class="tag">05 · Punto 2 della Traccia · Clicca un servizio per simulare i pacchetti 3D</div>
           <h2>Servizi di Rete Implementati e Funzionanti</h2>
         </div>
-        <span class="slide-num-badge">Slide 7 / 9</span>
+        <span class="slide-num-badge">Slide 6 / 8</span>
       </header>
       <div class="slide-body">
         <div class="grid-5">
@@ -419,14 +363,14 @@
       </div>
     </section>
 
-    <!-- SLIDE 8: SICUREZZA E ROADMAP (INTERACTIVE PHASE SWITCHER) -->
+    <!-- SLIDE 7: SICUREZZA E ROADMAP (INTERACTIVE PHASE SWITCHER) -->
     <section class="slide">
       <header class="slide-header">
         <div>
-          <div class="tag">07 · Punto 3 della Traccia (Su Carta) · Evoluzione 3D Interattiva</div>
+          <div class="tag">06 · Punto 3 della Traccia (Su Carta) · Evoluzione 3D Interattiva</div>
           <h2>Tecniche di Protezione e Roadmap Marzo / Pasqua</h2>
         </div>
-        <span class="slide-num-badge">Slide 8 / 9</span>
+        <span class="slide-num-badge">Slide 7 / 8</span>
       </header>
       <div class="slide-body">
         <div class="phase-bar" role="group" aria-label="Seleziona fase roadmap">
@@ -473,11 +417,11 @@
       </div>
     </section>
 
-    <!-- SLIDE 9: VERIFICA & CONCLUSIONI (CHECKLIST + CISCO IOS CLI) -->
+    <!-- SLIDE 8: VERIFICA & CONCLUSIONI (CHECKLIST + CISCO IOS CLI) -->
     <section class="slide">
       <header class="slide-header">
         <div>
-          <div class="tag">08 · Demo Packet Tracer &amp; Conclusioni</div>
+          <div class="tag">07 · Demo Packet Tracer &amp; Conclusioni</div>
           <h2>Checklist di Verifica su <code>progetto_rete_giornale.pkt</code></h2>
         </div>
         <span class="slide-num-badge" id="checkProgressBadge">0 / 4 verificati</span>
@@ -566,24 +510,6 @@ Router-Giornale# show ip route static
       <img src="./schema_rete_completo.png" alt="Schema completo ingrandito" id="modalDiagramImg" draggable="false" />
     </div>
   </dialog>
-
-  <!-- Bottom Progress & Controls HUD -->
-  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-  <nav class="controls" aria-label="Controlli presentazione">
-    <div class="nav-group">
-      <button class="nav-btn" id="prevBtn" type="button">← Indietro</button>
-      <span class="counter" id="counter">1 / 9</span>
-      <button class="nav-btn" id="nextBtn" type="button">Avanti →</button>
-      <div class="slide-dots" id="slideDots" aria-label="Selezione rapida slide"></div>
-    </div>
-    <span class="hint">← → / Spazio · 3 = 3D Inspect · F = Schermo intero</span>
-    <div class="nav-group">
-      <button class="nav-btn" id="inspectBtn" type="button">3D Inspect</button>
-      <button class="nav-btn" id="motionBtn" type="button">Pausa 3D</button>
-      <button class="nav-btn" id="fsBtn" type="button">Schermo intero</button>
-      <button class="nav-btn" id="printBtn" type="button">Stampa / PDF</button>
-    </div>
-  </nav>
 
   <script type="module" src="./app.js"></script>
 </body>

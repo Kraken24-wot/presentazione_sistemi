@@ -701,7 +701,7 @@ export function initNetwork3D(container, labelsContainer) {
   function applySlideChoreography(slideIdx) {
     currentSlide = slideIdx;
     if (!inspectMode) {
-      if (slideIdx !== 7) currentPhase = 'oggi';
+      if (slideIdx !== 6) currentPhase = 'oggi';
       if (slideIdx !== 4) activeVlan = 'all';
     }
 
@@ -760,20 +760,7 @@ export function initNetwork3D(container, labelsContainer) {
         slideRackUnit('swG2',   0.55, 0.20, false);
         break;
 
-      case 5: // WAN Internet Link: Camera climbs smoothly to Router-Giornale <-> Router-ISP <-> PC-Ext
-        camTargetPos.set(xShift + 4.9, 3.35, 11.4);
-        camTargetLook.set(xShift + 1.55, 2.65, 0.55);
-        slideRackUnit('router', 1.65, 0.00, true);
-        states.isp.targetPos.set(2.15, 3.62, 0.95);
-        states.isp.targetRotY = -0.22;
-        states.extPc.targetPos.set(4.85, 3.68, 1.05);
-        states.extPc.targetRotY = -0.32;
-        links.wan.baseOpacity = 0.95;
-        links.ext.baseOpacity = 0.90;
-        spawnPath([['ext', false], ['wan', false], ['trunk', false], ['web', false]], 0x3b82f6);
-        break;
-
-      case 6: // Servizi di Rete: Both 2U servers + Router glide smoothly out on rails!
+      case 5: // Servizi di Rete: Both 2U servers + Router glide smoothly out on rails!
         camTargetPos.set(xShift + 4.2, -0.55, 13.4);
         camTargetLook.set(xShift + 0.3, -0.85, 0.5);
         slideRackUnit('router', 1.15, 0.00, true);
@@ -783,11 +770,11 @@ export function initNetwork3D(container, labelsContainer) {
         spawnPath([['trunk', false], ['web', false], ['svc', false]], 0xa855f7);
         break;
 
-      case 7: // Sicurezza & Roadmap
+      case 6: // Sicurezza & Roadmap
         applyPhase(currentPhase);
         break;
 
-      case 8: // Verifica & Conclusioni: Balanced steady rack presentation
+      case 7: // Verifica & Conclusioni: Balanced steady rack presentation
         camTargetPos.set(xShift + 4.1, 0.7, 14.3);
         camTargetLook.set(xShift + 0.3, -0.55, 0.35);
         slideRackUnit('router', 0.95, 0.00, true);

@@ -5,30 +5,9 @@ const labels3dEl = document.getElementById('labels3d');
 const net3d = initNetwork3D(stage3dEl, labels3dEl);
 
 const slides = Array.from(document.querySelectorAll('.slide'));
-const prevBtn = document.getElementById('prevBtn');
-const nextBtn = document.getElementById('nextBtn');
-const counter = document.getElementById('counter');
-const progressFill = document.getElementById('progressFill');
-const slideDotsEl = document.getElementById('slideDots');
-const fsBtn = document.getElementById('fsBtn');
-const printBtn = document.getElementById('printBtn');
-const inspectBtn = document.getElementById('inspectBtn');
-const motionBtn = document.getElementById('motionBtn');
-const activeSlideChip = document.getElementById('activeSlideChip');
 
 let current = 0;
 let isInspect = false;
-
-/* ---------- Slide Dots ---------- */
-slides.forEach((_, idx) => {
-  const dot = document.createElement('button');
-  dot.type = 'button';
-  dot.className = 'slide-dot';
-  dot.setAttribute('aria-label', `Vai alla slide ${idx + 1}`);
-  dot.addEventListener('click', () => showSlide(idx));
-  slideDotsEl.appendChild(dot);
-});
-const dotBtns = Array.from(slideDotsEl.querySelectorAll('.slide-dot'));
 
 function showSlide(index) {
   const nextIdx = Math.max(0, Math.min(slides.length - 1, index));
@@ -42,15 +21,6 @@ function showSlide(index) {
     }
   });
 
-  dotBtns.forEach((d, i) => d.classList.toggle('active', i === current));
-  counter.textContent = `${current + 1} / ${slides.length}`;
-  progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
-  prevBtn.disabled = current === 0;
-  nextBtn.disabled = current === slides.length - 1;
-  if (activeSlideChip) {
-    activeSlideChip.textContent = `SLIDE 0${current + 1}/0${slides.length}`;
-  }
-
   // Dim 3D stage on Slide 3 so the full topology diagram pops cleanly
   document.body.classList.toggle('dim-3d', current === 2 && !isInspect);
 
@@ -58,53 +28,42 @@ function showSlide(index) {
   history.replaceState(null, '', `#slide-${current + 1}`);
 }
 
-prevBtn.addEventListener('click', () => showSlide(current - 1));
-nextBtn.addEventListener('click', () => showSlide(current + 1));
-printBtn.addEventListener('click', () => window.print());
-
-fsBtn.addEventListener('click', () => {
+function toggleFullscreen() {
   if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen?.();
+    document.documentElement.requestFullscreen?.().catch(() => {});
   } else {
-    document.exitFullscreen?.();
+    document.exitFullscreen?.().catch(() => {});
   }
-});
+}
 
-/* ---------- 3D Inspect Mode & Motion Pause ---------- */
+/* ---------- 3D Inspect Mode ---------- */
+const explodeBtn = document.getElementById('explode3dBtn');
+const inspectPhaseBtns = Array.from(document.querySelectorAll('[data-inspect-phase]'));
+
 function toggleInspect(force) {
   isInspect = typeof force === 'boolean' ? force : !isInspect;
   document.body.classList.toggle('inspect-mode', isInspect);
   document.body.classList.toggle('dim-3d', current === 2 && !isInspect);
-  inspectBtn.classList.toggle('is-active', isInspect);
-  inspectBtn.textContent = isInspect ? 'Torna alle Slide' : '3D Inspect';
+  if (!isInspect) {
+    explodeBtn?.classList.remove('active');
+  }
   net3d.setInspectMode(isInspect);
 }
 
-inspectBtn.addEventListener('click', () => toggleInspect());
 document.getElementById('exitInspectBtn')?.addEventListener('click', () => toggleInspect(false));
 
-const explodeBtn = document.getElementById('explode3dBtn');
 explodeBtn?.addEventListener('click', () => {
   const on = net3d.toggleExploded();
   explodeBtn.classList.toggle('active', on);
 });
 
-document.querySelectorAll('[data-inspect-phase]').forEach((btn) => {
+inspectPhaseBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     const phase = btn.dataset.inspectPhase;
+    explodeBtn?.classList.remove('active');
     net3d.setPhase(phase);
-    document.querySelectorAll('[data-inspect-phase]').forEach((b) => b.classList.toggle('active', b === btn));
+    inspectPhaseBtns.forEach((b) => b.classList.toggle('active', b === btn));
   });
-});
-
-function syncMotionLabel() {
-  const paused = net3d.isPaused();
-  motionBtn.textContent = paused ? 'Avvia 3D' : 'Pausa 3D';
-}
-syncMotionLabel();
-motionBtn.addEventListener('click', () => {
-  net3d.setPaused(!net3d.isPaused());
-  syncMotionLabel();
 });
 
 /* ---------- Slide 3: Pan & Zoom Diagram + Native <dialog> Lightbox ---------- */
@@ -241,20 +200,7 @@ resetVlanBtn?.addEventListener('click', () => {
   if (vlanStatus) vlanStatus.textContent = 'Clicca una riga VLAN per evidenziare porte e pacchetti in 3D';
 });
 
-/* ---------- Slide 6: WAN External Subscriber Simulator ---------- */
-const wanSimBtn = document.getElementById('wanSimBtn');
-const wanTraceEl = document.getElementById('wanTrace');
-
-wanSimBtn?.addEventListener('click', () => {
-  net3d.runProtocol('wan');
-  wanTraceEl.innerHTML = `
-    <div class="trace-line"><span class="hop">[1] PC-Abbonato-Ext (198.51.100.10)</span> → DNS Query <code>www.corrierelocale.it</code> → <code>192.168.40.11</code></div>
-    <div class="trace-line"><span class="hop">[2] Router-ISP (203.0.113.2)</span> → Link FTTH <code>/30</code> → <span class="hop">Router-Giornale (203.0.113.1)</span> → Trunk 802.1Q</div>
-    <div class="trace-line"><span class="hop">[3] Server-WebDB (192.168.40.10:80)</span> → <span class="ok">HTTP 200 OK</span> · Pagina <code>index.html</code> + <code>abbonati.html</code> ricevuta!</div>
-  `;
-});
-
-/* ---------- Slide 7: 5-Protocol Live Traffic Simulator ---------- */
+/* ---------- Slide 6: 5-Protocol Live Traffic Simulator ---------- */
 const svcTiles = Array.from(document.querySelectorAll('.svc-tile'));
 const svcTraceEl = document.getElementById('svcTrace');
 const svcTraceTitle = document.getElementById('svcTraceTitle');
@@ -446,7 +392,9 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'End') {
     showSlide(slides.length - 1);
   } else if (e.key.toLowerCase() === 'f') {
-    fsBtn.click();
+    toggleFullscreen();
+  } else if (e.key.toLowerCase() === 'p') {
+    net3d.setPaused(!net3d.isPaused());
   }
 });
 

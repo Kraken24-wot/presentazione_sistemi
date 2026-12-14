@@ -31,8 +31,6 @@
   --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", Consolas, "Cascadia Code", monospace;
 
-  --hud-h: 58px;
-  --topbar-h: 48px;
   --radius: 14px;
   --radius-sm: 9px;
 }
@@ -135,70 +133,10 @@ body.inspect-mode .labels-3d {
   opacity: 0;
 }
 
-/* Top NOC Status Bar */
-.noc-topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--topbar-h);
-  z-index: 25;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 22px;
-  background: rgba(6, 10, 18, 0.78);
-  border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-}
-
-.noc-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.noc-led {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--v30);
-  box-shadow: 0 0 10px var(--v30);
-  flex-shrink: 0;
-}
-
-.noc-telemetry {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--ink-muted);
-}
-
-.noc-telemetry .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid var(--border);
-  color: var(--ink-soft);
-}
-
-.noc-telemetry .chip b {
-  color: var(--accent);
-  font-weight: 600;
-}
-
 /* Inspect mode banner */
 .inspect-hud {
   position: fixed;
-  top: calc(var(--topbar-h) + 8px);
+  top: 14px;
   left: 50%;
   transform: translateX(-50%) translateY(-16px);
   z-index: 26;
@@ -259,7 +197,7 @@ body.inspect-mode .inspect-hud {
   z-index: 10;
   width: 100vw;
   height: 100vh;
-  padding: calc(var(--topbar-h) + 14px) 26px calc(var(--hud-h) + 16px);
+  padding: 24px 28px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -1102,114 +1040,6 @@ details.cli-panel summary::-webkit-details-marker { display: none; }
   right: 10px;
 }
 
-/* Bottom HUD navigation bar */
-.progress-track {
-  position: fixed;
-  bottom: var(--hud-h);
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgba(148, 163, 184, 0.14);
-  z-index: 26;
-}
-
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--v20), var(--accent), var(--v40));
-  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
-}
-
-.controls {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: var(--hud-h);
-  background: rgba(6, 10, 18, 0.90);
-  border-top: 1px solid var(--border);
-  backdrop-filter: blur(14px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 22px;
-  z-index: 25;
-  gap: 12px;
-}
-
-.nav-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-button.nav-btn {
-  background: rgba(30, 41, 59, 0.72);
-  color: var(--ink);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 7px 12px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-
-button.nav-btn:hover:not(:disabled) {
-  background: rgba(14, 165, 233, 0.25);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-button.nav-btn.is-active {
-  background: rgba(14, 165, 233, 0.32);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-button.nav-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.counter {
-  font-family: var(--font-mono);
-  color: #bae6fd;
-  font-size: 12.5px;
-  font-weight: 700;
-  min-width: 64px;
-  text-align: center;
-}
-
-.slide-dots {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.slide-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.35);
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  transition: width 0.2s, background 0.2s;
-}
-
-.slide-dot.active {
-  width: 24px;
-  background: var(--accent);
-}
-
-.hint {
-  font-family: var(--font-mono);
-  color: var(--ink-muted);
-  font-size: 11px;
-}
-
 /* Focus visibility */
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -1224,13 +1054,11 @@ button.nav-btn:disabled {
   .slide.wide {
     width: 100%;
   }
-  .noc-telemetry { display: none; }
-  .hint { display: none; }
 }
 
 @media (max-width: 820px) {
   .deck {
-    padding: calc(var(--topbar-h) + 8px) 10px calc(var(--hud-h) + 10px);
+    padding: 12px 10px;
   }
   .slide.cover { padding: 24px 20px; }
   .slide-header { padding: 12px 16px; }
@@ -1238,7 +1066,6 @@ button.nav-btn:disabled {
   .cover-pills, .grid-2, .grid-3, .grid-5, .kpis, .check-list {
     grid-template-columns: 1fr;
   }
-  .slide-dots { display: none; }
 }
 
 /* Print / PDF mode: clean high-contrast document slides */
@@ -1252,10 +1079,7 @@ button.nav-btn:disabled {
   body::before,
   #stage3d,
   .labels-3d,
-  .noc-topbar,
   .inspect-hud,
-  .controls,
-  .progress-track,
   dialog {
     display: none !important;
   }
